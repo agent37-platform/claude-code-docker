@@ -1,0 +1,48 @@
+# Two ways to run Claude Code in a container:
+#
+#   docker compose run --rm claude     # interactive session in the current directory
+#   docker compose run --rm yolo       # autonomous session behind the egress firewall
+#
+# Auth persists in the claude-config volume: log in once, keep it across runs
+# and rebuilds. Or export ANTHROPIC_API_KEY / CLAUDE_CODE_OAUTH_TOKEN (see
+# .env.example) and skip interactive login entirely.
+#
+# Mount a different project: WORKSPACE=~/code/myapp docker compose run --rm claude
+
+services:
+  claude:
+    build: .
+    image: claude-code-docker
+    stdin_open: true
+    tty: true
+    volumes:
+      - claude-config:/home/claude/.claude
+      - ${WORKSPACE:-.}:/workspace
+    environment:
+      # Passed through only when set in your shell or .env
+      - ANTHROPIC_API_KEY
+      - CLAUDE_CODE_OAUTH_TOKEN
+
+  # Autonomous mode: --dangerously-skip-permissions, contained. The firewall
+  # (init-firewall.sh) allows Anthropic + GitHub + npm and drops everything else.
+  yolo:
+    build: .
+    image: claude-code-docker
+    stdin_open: true
+    tty: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    volumes:
+      - claude-config:/home/claude/.claude
+      - ${WORKSPACE:-.}:/workspace
+    environment:
+      - ANTHROPIC_API_KEY
+      - CLAUDE_CODE_OAUTH_TOKEN
+      - FIREWALL=1
+      # Space-separated extra domains your project needs, e.g. "pypi.org crates.io"
+      - FIREWALL_ALLOW_DOMAINS
+    command: ["claude", "--dangerously-skip-permissions"]
+
+volumes:
+  claude-config:

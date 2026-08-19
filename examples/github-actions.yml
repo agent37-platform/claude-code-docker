@@ -1,0 +1,31 @@
+# Claude Code headless in CI, containerized.
+#
+# Copy into .github/workflows/ and add ANTHROPIC_API_KEY as a repository secret
+# (Settings -> Secrets and variables -> Actions). On a Claude Pro/Max subscription,
+# store the output of `claude setup-token` as CLAUDE_CODE_OAUTH_TOKEN instead and
+# swap the -e line below (and drop --bare: OAuth tokens are not read in bare mode).
+#
+# This example is a manual trigger so it never burns tokens by surprise; switch
+# `on:` to pull_request for automatic runs.
+
+name: claude-code-docker
+on:
+  workflow_dispatch:
+
+jobs:
+  claude-task:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build the Claude Code image
+        run: docker build -t claude-code-docker https://github.com/agent37-platform/claude-code-docker.git
+
+      - name: Run a headless task against the checkout
+        run: |
+          docker run --rm -i \
+            -e ANTHROPIC_API_KEY='${{ secrets.ANTHROPIC_API_KEY }}' \
+            -v "$PWD:/workspace" \
+            claude-code-docker \
+            claude -p "List the three riskiest files in this repo and say why, one line each." \
+              --bare --output-format json --max-turns 10

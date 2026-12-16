@@ -123,8 +123,8 @@ curl -X POST https://api.agent37.com/v1/instances \
   -d '{ "template": "claude-code", "env": { "ANTHROPIC_API_KEY": "sk-ant-..." } }'
 
 # 4. Drive it: run headless turns over the exec API, from your app or your own cron
-curl -X POST https://api.agent37.com/v1/instances/<id>/exec \
-  -H "Authorization: Bearer $AGENT37_API_KEY" -H "Content-Type: application/json" \
+curl -X POST https://sandbox.agent37.app/v1/instances/<id>/exec \
+  -H "X-Agent37-Key: $AGENT37_API_KEY" -H "Content-Type: application/json" \
   -d '{ "command": "claude -p \"Triage new GitHub issues in /workspace\" --output-format json --max-turns 20" }'
 ```
 
